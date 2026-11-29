@@ -55,10 +55,10 @@ def alg_of(+s: String) -> U32:
 
 # Algorithms this build implements (the help text lists exactly these).
 def implemented(+a: U32) -> Bool:
-  U32.is_lt(a, 2)
+  U32.is_lt(a, 3)
 
 def ALGORITHMS() -> String:
-  "growing_tree patch_growing_tree"
+  "growing_tree patch_growing_tree recursive_division"
 
 type Config is Data:
   Config{w: U32, h: U32, seed: U32, has_seed: Bool, hard: U32, alg: U32, out: String, braid: U32, validate: Bool, help: Bool}
@@ -334,7 +334,7 @@ def help(+prog: String) -> String:
   "  --height, -H <value>    Set the height of the maze (default: 20)\n" ++
   "  --seed, -s <value>      Set the random seed, 0-4294967295 (default: random)\n" ++
   "  --level, -l <level>     Set the hardness level (default: 100)\n" ++
-  "                          Possible values: 0-255 (growing tree algorithms only)\n" ++
+  "                          Possible values: 0-255 (growing tree algorithms; ignored by recursive_division)\n" ++
   "  --algorithm, -a <name>  Set the generation algorithm (default: growing_tree)\n" ++
   "                          Available algorithms: " ++ ALGORITHMS() ++ "\n" ++
   "  --output, -o <path>     Set the output file path (default: maze.txt)\n" ++
