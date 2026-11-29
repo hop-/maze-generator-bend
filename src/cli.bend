@@ -55,10 +55,10 @@ def alg_of(+s: String) -> U32:
 
 # Algorithms this build implements (the help text lists exactly these).
 def implemented(+a: U32) -> Bool:
-  U32.is_lt(a, 1)
+  U32.is_lt(a, 2)
 
 def ALGORITHMS() -> String:
-  "growing_tree"
+  "growing_tree patch_growing_tree"
 
 type Config is Data:
   Config{w: U32, h: U32, seed: U32, has_seed: Bool, hard: U32, alg: U32, out: String, braid: U32, validate: Bool, help: Bool}
