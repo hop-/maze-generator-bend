@@ -118,10 +118,13 @@ def go(c: C.Config, +seed: U32) -> IO(Unit):
         th : U32 <- IO.thread_count()
         IO.print("Threads: " ++ U32.show(th))
         +t0 : Nat <- IO.now()
-        m : G.Maze = GEN.gen(a, w, h, seed, k, b)
+        gb : Array<U32> & U32 = GEN.build(a, w, h, seed, k, b)
         +t1 : Nat <- IO.now()
+        m : G.Maze = GEN.gen.fin(gb, G.layout(w, h), seed)
+        +t2 : Nat <- IO.now()
         IO.print("Generation: " ++ show_ms(t0, t1))
-        after_gen(va, m, o, t1)
+        IO.print("Placement: " ++ show_ms(t1, t2))
+        after_gen(va, m, o, t2)
 
 # Seed from the OS when none was given (clock as a last resort).
 def seed_io(r: Result<&1, &1, U32 & String, U32>) -> IO(U32):

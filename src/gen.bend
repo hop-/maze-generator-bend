@@ -32,6 +32,11 @@ def gen.fin(r: Array<U32> & U32, +l: G.Layout, +seed: U32) -> G.Maze:
   (g, +added) = r
   P.place(g, l, seed, added)
 
+# The grid (algorithm + braid) and how many walls braid opened.
+def build(+alg: U32, +w: U32, +h: U32, +seed: U32, +hard: U32, +braid: U32) -> Array<U32> & U32:
+  +l = G.layout(w, h)
+  BR.braid(grid_for(alg, l, seed, hard), l, braid, seed)
+
 # Braid runs before placement, so the exit is still the farthest cell.
 def gen(+alg: U32, +w: U32, +h: U32, +seed: U32, +hard: U32, +braid: U32) -> G.Maze:
   +l = G.layout(w, h)

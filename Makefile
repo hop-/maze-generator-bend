@@ -37,8 +37,9 @@ proofs:
 verdict:
 	$(BEND) PROOF.bend --verdict
 
+# Bend vs Zig timing table in bench/results.md (ZIG_MG_DIR=../maze-generator).
 bench:
-	@echo "bench: not yet implemented (plan 016, set 3-verify)"
+	BEND=$(BEND) sh bench.sh
 
 clean:
 	rm -rf build
