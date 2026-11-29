@@ -132,8 +132,8 @@ Times are in ms; "wall" includes writing the maze file. Full table: [bench/resul
 | binary_tree | 299 | 222 | 1.3× | 302 | 4740 | 5267 | n/a |
 
 At 1024×1024, Bend's generation plus placement takes 30–60 ms, and output about 260 ms. Zig's
-whole run takes 75–120 ms. Binary tree barely scales: it hashes a seed three times per cell,
-so memory traffic rather than compute bounds it.
+whole run takes 75–120 ms. Binary tree scales least (1.3× at 4 threads). It does little work per cell (three seed hashes),
+so the likely limit is memory and scheduling overhead, but that wasn't measured.
 
 ## Findings
 
@@ -173,7 +173,8 @@ What porting a familiar app to Bend 2.0.40 showed.
   - no destructuring inside `do` blocks;
   - constructors used as values need type annotations.
 
-  The port is about 1,900 lines of Bend against 977 lines of Zig.
+  The port is about 2,060 lines of Bend (five algorithms, validator, laws and tests) against
+  977 lines of Zig (two algorithms).
 - **Affine values everywhere.** An affine `List` can't be measured and then consumed (the
   argument parser uses a fixed bound of 1024 steps instead). Anything reused needs `+`.
 - **Numbers are Nat, U32 and F32 only.**
