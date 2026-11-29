@@ -124,5 +124,5 @@ def start(a: Array<U32>, +l: G.Layout, +r0: U32, +hard: U32, +c0: U32) -> Array<
 
 # Generate a perfect maze over region `l` in array `a` (all zeros on entry).
 def gt_region(a: Array<U32>, +l: G.Layout, +seed: U32, +hard: U32) -> Array<U32>:
-  +r0 = R.mix(seed)
+  +r0 = R.derive(seed, 1)
   start(a, l, r0, hard, G.cell_index(l, R.below(r0, G.lay_cells(l))))
