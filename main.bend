@@ -18,31 +18,51 @@ def exit_if(bad: Bool) -> IO(Unit):
     case False{}:
       IO.pure(Unit, Unit{})
 
-def done_write(fr: File & Result<&1, &1, U32 & String, Unit>, +t1: Nat, bad: Bool) -> IO(Unit):
-  (f, res) = fr
+def fail_write(f: File, e: U32 & String) -> IO(Unit):
+  (code, msg) = e
   do IO<Unit>:
     File.close(f)
-    t2 : Nat <- IO.now()
-    IO.print("Output: " ++ show_ms(t1, t2))
-    exit_if(bad)
+    IO.print_err("error: writing the maze file failed: " ++ msg)
+    IO.exit(1)
 
-# Write the current row's two lines, then render and write the next row.
+def done_write(fr: File & Result<&1, &1, U32 & String, Unit>, +t1: Nat, bad: Bool) -> IO(Unit):
+  (f, res) = fr
+  match res:
+    case Fail{e}:
+      fail_write(f, e)
+    case Done{u}:
+      do IO<Unit>:
+        File.close(f)
+        t2 : Nat <- IO.now()
+        IO.print("Output: " ++ show_ms(t1, t2))
+        exit_if(bad)
+
+# fr is the previous write's result: stop on failure, else write the current
+# row's two lines and render the next row.
 def write_rows(fuel: Nat, fr: File & Result<&1, &1, U32 & String, Unit>, r: Array<U32> & (String & String), +l: G.Layout, +y: U32, +start: U32, +finish: U32, +t1: Nat, bad: Bool) -> IO(Unit):
   match fuel:
     case 0n:
       (f, res) = fr
-      (g, cw) = r
-      (c, w) = cw
-      do IO<Unit>:
-        fr2 : File & Result<&1, &1, U32 & String, Unit> <- File.write(f, c ++ w)
-        done_write(fr2, t1, bad)
+      match res:
+        case Fail{e}:
+          fail_write(f, e)
+        case Done{u}:
+          (g, cw) = r
+          (c, w) = cw
+          do IO<Unit>:
+            fr2 : File & Result<&1, &1, U32 & String, Unit> <- File.write(f, c ++ w)
+            done_write(fr2, t1, bad)
     case 1n+p:
       (f, res) = fr
-      (g, cw) = r
-      (c, w) = cw
-      do IO<Unit>:
-        fr2 : File & Result<&1, &1, U32 & String, Unit> <- File.write(f, c ++ w)
-        write_rows(p, fr2, RD.row_lines(g, l, (y + 1 : U32), start, finish), l, (y + 1 : U32), start, finish, t1, bad)
+      match res:
+        case Fail{e}:
+          fail_write(f, e)
+        case Done{u}:
+          (g, cw) = r
+          (c, w) = cw
+          do IO<Unit>:
+            fr2 : File & Result<&1, &1, U32 & String, Unit> <- File.write(f, c ++ w)
+            write_rows(p, fr2, RD.row_lines(g, l, (y + 1 : U32), start, finish), l, (y + 1 : U32), start, finish, t1, bad)
 
 def write_maze(m: G.Maze, +out: String, +t1: Nat, bad: Bool) -> IO(Unit):
   match m:

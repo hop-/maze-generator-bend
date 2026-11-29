@@ -172,12 +172,20 @@ def with_help(c: Config) -> Config:
     case Config{w, h, s, hs, k, a, o, b, va, he}:
       Config{w, h, s, hs, k, a, o, b, va, True{}}
 
-def num_or_err(m: Maybe<&2, U32>, f: Flag, c: Config, +flag: String, +v: String) -> Parsed:
+def num_fit(big: Bool, +n: Nat, f: Flag, c: Config, +flag: String, +v: String) -> Parsed:
+  match big:
+    case True{}:
+      Err{"number too large for " ++ flag ++ ": '" ++ v ++ "' (max 4294967295)"}
+    case False{}:
+      Ok{set_num(f, c, U32.from_nat(n))}
+
+# Nat.read rejects signs and junk; U32.read would wrap silently on overflow.
+def num_or_err(m: Maybe<&2, Nat>, f: Flag, c: Config, +flag: String, +v: String) -> Parsed:
   match m:
     case None{}:
       Err{"invalid number for " ++ flag ++ ": '" ++ v ++ "'"}
     case Some{+n}:
-      Ok{set_num(f, c, n)}
+      num_fit(Nat.is_gt(n, 4294967295n), n, f, c, flag, v)
 
 def sel_parsed(b: Bool, x: Parsed, y: Parsed) -> Parsed:
   match b:
@@ -194,7 +202,7 @@ def apply_num(f: Flag, +flag: String, +v: String, acc: Parsed) -> Parsed:
     case Err{m}:
       Err{m}
     case Ok{c}:
-      num_or_err(U32.read(v), f, c, flag, v)
+      num_or_err(Nat.read(v), f, c, flag, v)
 
 def apply_value(f: Flag, +flag: String, +v: String, acc: Parsed) -> Parsed:
   match f:
