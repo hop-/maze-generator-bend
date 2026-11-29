@@ -7,7 +7,7 @@ export BEND_NO_TELEMETRY = 1
 BIN := build/maze_generator_bend
 TESTS := build/run_tests
 
-.PHONY: all check build test proofs bench clean
+.PHONY: all check build test proofs verdict bench clean
 
 all: build
 
@@ -26,8 +26,16 @@ test: build
 	./$(TESTS)
 	sh tests/cli.sh $(BIN)
 
+# Laws (LAWS.bend) proven in PROOF.bend; src/ must stay free of @unsafe code
+# and foreign imports so the proofs can be rechecked by the proven kernel.
 proofs:
-	@echo "proofs: not yet implemented (plan 016, set 3-verify)"
+	@if grep -nE '@unsafe|^def [A-Za-z0-9_.]+\?\(|import "' src/*.bend; then \
+		echo "src/ must not use @unsafe, unchecked defs or foreign imports"; exit 1; fi
+	$(BEND) PROOF.bend
+
+# Recheck with Bend's Lean-proven kernel (needs Lean v4.34.0 via elan).
+verdict:
+	$(BEND) PROOF.bend --verdict
 
 bench:
 	@echo "bench: not yet implemented (plan 016, set 3-verify)"
