@@ -8,7 +8,7 @@ import ../src/validate.bend as V
 # rejected with the right message. Exits 1 on any failure.
 
 def NALG() -> U32:
-  3
+  5
 
 def ss(b: Bool, x: String, y: String) -> String:
   match b:

@@ -21,7 +21,7 @@ Bend checks bend-lang.com for updates once a day; the Makefile and `bench.sh` se
 ```bash
 make build      # build/maze_generator_bend and build/run_tests
 make check      # type, termination and affinity checks
-make test       # 184-case test matrix + CLI checks (about 5 s)
+make test       # 304-case test matrix + CLI checks (about 6 s)
 make proofs     # LAWS.bend proven by PROOF.bend (about 45 s)
 make verdict    # the same proofs rechecked by Bend's Lean-proven kernel (needs Lean)
 make bench      # Bend vs Zig timing table in bench/results.md
@@ -38,8 +38,8 @@ maze_generator_bend [option [value]] [+RTS --threads N -RTS]
 | `-W`, `--width <n>` | 20 | Maze width in cells |
 | `-H`, `--height <n>` | 20 | Maze height in cells |
 | `-s`, `--seed <n>` | random | Seed, 0–4294967295 (U32) |
-| `-l`, `--level`, `--hardness <n>` | 100 | 0–255: chance (n/256) that the growing tree extends its newest branch. Low gives bushy mazes, high gives long corridors. Ignored by `recursive_division` |
-| `-a`, `--algorithm <name>` | `growing_tree` | `growing_tree`, `patch_growing_tree`, `recursive_division` |
+| `-l`, `--level`, `--hardness <n>` | 100 | 0–255: chance (n/256) that the growing tree extends its newest branch. Low gives bushy mazes, high gives long corridors. Used by the two growing-tree algorithms only |
+| `-a`, `--algorithm <name>` | `growing_tree` | `growing_tree`, `patch_growing_tree`, `recursive_division`, `sidewinder`, `binary_tree` |
 | `-o`, `--output <path>` | `maze.txt` | Output file |
 | `--braid <n>` | 0 | Open up to n extra walls, which adds loops |
 | `--validate` | off | Check the maze; print `valid` or each failure, and exit 1 if invalid |
@@ -70,7 +70,7 @@ is `(2H+1)·(4W+3)` bytes.
 
 ## Algorithms
 
-All three produce **perfect mazes**: exactly one path between any two cells. `--braid` adds
+All five produce **perfect mazes**: exactly one path between any two cells. `--braid` adds
 loops on request.
 
 - **`growing_tree`** (sequential): the Zig algorithm. Keep a list of branch heads. Pick the
@@ -85,6 +85,11 @@ loops on request.
   that has one door, and recurse into both halves. The upper levels of the wall tree are built
   with parallel calls. The grid is then rasterized per band of rows, in parallel. Small regions
   are expanded on the fly from their seeds, so the full tree never has to be held in memory.
+- **`sidewinder`** and **`binary_tree`** (parallel over row bands): classic row-local algorithms
+  with a strong bias (an open top corridor; binary tree also opens the right column). A band
+  writes only its own cells. Binary tree computes each cell's bits from its own and its
+  neighbours' seeded decisions. Sidewinder carves its rows sequentially, then replays the first
+  row below the band to get the south walls of its last row.
 
 Random choices come from xorshift32 streams derived from the seed per band, region and step,
 never from scheduling. That is why the output doesn't depend on the thread count.
@@ -120,12 +125,15 @@ Times are in ms; "wall" includes writing the maze file. Full table: [bench/resul
 
 | 4096×4096 | Bend gen 1t | Bend gen 4t | Speedup | Bend place | Bend output | Bend wall (4t) | Zig wall (4t) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| growing_tree | 700 | 697 | 1.0× | 382 | 4584 | 5666 | 2028 |
-| patch_growing_tree | 572 | 289 | 2.0× | 72 | 4617 | 4981 | 1248 |
-| recursive_division | 943 | 386 | 2.4× | 361 | 4723 | 5474 | n/a |
+| growing_tree | 710 | 710 | 1.0× | 381 | 4712 | 5806 | 2034 |
+| patch_growing_tree | 582 | 293 | 2.0× | 71 | 4764 | 5131 | 1248 |
+| recursive_division | 973 | 397 | 2.5× | 366 | 4742 | 5509 | n/a |
+| sidewinder | 415 | 245 | 1.7× | 288 | 4587 | 5124 | n/a |
+| binary_tree | 299 | 222 | 1.3× | 302 | 4740 | 5267 | n/a |
 
-At 1024×1024, Bend's generation plus placement takes 30–60 ms, and output about 255 ms. Zig's
-whole run takes 75–120 ms.
+At 1024×1024, Bend's generation plus placement takes 30–60 ms, and output about 260 ms. Zig's
+whole run takes 75–120 ms. Binary tree barely scales: it hashes a seed three times per cell,
+so memory traffic rather than compute bounds it.
 
 ## Findings
 
@@ -136,7 +144,8 @@ What porting a familiar app to Bend 2.0.40 showed.
 - **Safe parallelism with no locks.** Matching an array's `ANode{top, bottom}` and calling
   `t b = f(top) f(bottom)` gives two parallel calls that each own half of the grid. The affine type
   system guarantees they can't race, and the result is deterministic.
-  - `recursive_division` speeds up 2.4× on 4 cores and `patch_growing_tree` 2.0×. A synthetic
+  - `recursive_division` speeds up 2.5× on 4 cores, `patch_growing_tree` 2.0× and `sidewinder`
+    1.7×. A synthetic
     benchmark in the feasibility spike reached 5.8× at 8 threads.
   - Speedup stops at 4 threads on this machine (4 physical cores). Bend's fork-join scheduler
     needs balanced calls, so the padding bands of non-power-of-two heights cost some balance.
@@ -171,7 +180,7 @@ What porting a familiar app to Bend 2.0.40 showed.
   - Seeds shrink from u64 to U32, so the same seed doesn't give the same maze as Zig.
   - `U32.read` wraps silently on overflow, so the CLI parses with `Nat.read` and a range check.
   - Array indexes wrap silently instead of failing, which makes the validator essential.
-- **Strings are linked lists of characters.** Writing the ASCII maze takes 4.6 s of the 5.0 s
+- **Strings are linked lists of characters.** Writing the ASCII maze takes about 4.7 s of the 5.1 s
   wall time at 4096², while Zig's whole run is 1.2–2.0 s. The spike's simpler renderer was about
   100 ms faster at 1024²; the cause wasn't found (follow-up).
 - **Laws over concrete data are slow.** Each 8×8 maze law takes 4–7 s in the checker; at 32×32
@@ -192,6 +201,7 @@ maze-generator-bend/
 │   ├── growing_tree.bend  # region growing tree
 │   ├── patch.bend         # patch_growing_tree (parallel bands + seam doors)
 │   ├── division.bend      # recursive_division (parallel wall tree + band raster)
+│   ├── simple.bend        # sidewinder and binary_tree (parallel bands)
 │   ├── braid.bend         # --braid
 │   ├── path.bend          # BFS, entrance and exit
 │   ├── validate.bend      # runtime validator

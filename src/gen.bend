@@ -5,6 +5,7 @@ import ./path.bend as P
 import ./patch.bend as PT
 import ./division.bend as DV
 import ./braid.bend as BR
+import ./simple.bend as SM
 
 # Pure entry point used by main, the tests and the laws: build the grid with
 # the chosen algorithm, then place the entrance and exit.
@@ -23,7 +24,15 @@ def grid_for.n(n: Nat, +l: G.Layout, +seed: U32, +hard: U32) -> Array<U32>:
             case 0n:
               DV.division_grid(G.new_grid(l), l, seed)
             case 1n+c:
-              GT.gt_region(G.new_grid(l), l, seed, hard)
+              match c:
+                case 0n:
+                  SM.simple_grid(G.new_grid(l), l, seed, 3)
+                case 1n+d:
+                  match d:
+                    case 0n:
+                      SM.simple_grid(G.new_grid(l), l, seed, 4)
+                    case 1n+e:
+                      GT.gt_region(G.new_grid(l), l, seed, hard)
 
 def grid_for(+alg: U32, +l: G.Layout, +seed: U32, +hard: U32) -> Array<U32>:
   grid_for.n(U32.to_nat(U32.min(alg, 9)), l, seed, hard)

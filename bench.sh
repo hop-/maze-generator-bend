@@ -35,14 +35,14 @@ field() { sed -n "s/^$1: \([0-9]*\) ms$/\1/p" "$2"; }
   echo "Machine: $(nproc) CPUs, $(uname -sr). $("$BEND" version 2>/dev/null | head -1), Zig $(zig version) (ReleaseFast)."
   echo "Seed 1, hardness 100, one run per row; times in ms. \"Wall\" includes writing the maze file."
   echo "Bend columns come from the program's own timers: grid generation, BFS exit placement, output."
-  echo "Zig's growing_tree runs on one thread whatever -t says; Zig has no recursive_division."
+  echo "Zig's growing_tree runs on one thread whatever -t says; Zig has only growing_tree and patch_growing_tree."
   echo
   echo "| Size | Algorithm | Threads | Bend wall | Bend gen | Bend place | Bend output | Zig wall |"
   echo "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"
 } > "$OUT"
 
 for size in 1024 4096; do
-  for alg in growing_tree patch_growing_tree recursive_division; do
+  for alg in growing_tree patch_growing_tree recursive_division sidewinder binary_tree; do
     for t in 1 2 4 8; do
       s=$(now_ms)
       "$BIN" -a "$alg" -W "$size" -H "$size" -s 1 -o "$TMP/b.txt" \
@@ -52,7 +52,7 @@ for size in 1024 4096; do
       place=$(field Placement "$TMP/b.log")
       outp=$(field Output "$TMP/b.log")
       zw="n/a"
-      if [ "$alg" != recursive_division ]; then
+      if [ "$alg" = growing_tree ] || [ "$alg" = patch_growing_tree ]; then
         s=$(now_ms)
         "$ZBIN" -a "$alg" -W "$size" -H "$size" -s 1 -t "$t" -o "$TMP/z.txt" > /dev/null
         zw=$(( $(now_ms) - s ))

@@ -16,7 +16,7 @@ fail() { printf 'FAIL %s\n' "$1"; fails=$((fails + 1)); }
 hash_of() { sha256sum "$1" | cut -d' ' -f1; }
 
 # Same output for 1 and 8 threads.
-for alg in growing_tree patch_growing_tree recursive_division; do
+for alg in growing_tree patch_growing_tree recursive_division sidewinder binary_tree; do
   "$BIN" -a "$alg" -W 300 -H 300 -s 7 -o "$TMP/t1.txt" +RTS --threads 1 -RTS >/dev/null
   "$BIN" -a "$alg" -W 300 -H 300 -s 7 -o "$TMP/t8.txt" +RTS --threads 8 -RTS >/dev/null
   if [ "$(hash_of "$TMP/t1.txt")" = "$(hash_of "$TMP/t8.txt")" ]; then
