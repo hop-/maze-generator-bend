@@ -9,7 +9,7 @@ import ./src/validate.bend as V
 # (bend PROOF.bend --verdict). Each law is proven in PROOF.bend by a def of
 # the same name. Proven: the direction algebra, the PRNG's exact outputs,
 # the spanning-tree edge count of the patch merge model, and that each
-# algorithm produces a valid 8x8 maze for two seeds. Not proven: that every
+# algorithm produces a valid 6x6 maze for two seeds. Not proven: that every
 # generated maze is connected; the runtime validator and the test matrix
 # check that.
 
@@ -47,19 +47,19 @@ law split_tree_edges:
 # Algorithm ids: 0 growing_tree, 1 patch_growing_tree, 2 recursive_division.
 
 law valid_growing_tree_s1:
-  {V.validate_ok(GEN.gen(0, 8, 8, 1, 100, 0)) == True{} : Bool}
+  {V.validate_ok(GEN.gen(0, 6, 6, 1, 100, 0)) == True{} : Bool}
 
 law valid_growing_tree_s2:
-  {V.validate_ok(GEN.gen(0, 8, 8, 2, 100, 0)) == True{} : Bool}
+  {V.validate_ok(GEN.gen(0, 6, 6, 2, 100, 0)) == True{} : Bool}
 
 law valid_patch_growing_tree_s1:
-  {V.validate_ok(GEN.gen(1, 8, 8, 1, 100, 0)) == True{} : Bool}
+  {V.validate_ok(GEN.gen(1, 6, 6, 1, 100, 0)) == True{} : Bool}
 
 law valid_patch_growing_tree_s2:
-  {V.validate_ok(GEN.gen(1, 8, 8, 2, 100, 0)) == True{} : Bool}
+  {V.validate_ok(GEN.gen(1, 6, 6, 2, 100, 0)) == True{} : Bool}
 
 law valid_recursive_division_s1:
-  {V.validate_ok(GEN.gen(2, 8, 8, 1, 100, 0)) == True{} : Bool}
+  {V.validate_ok(GEN.gen(2, 6, 6, 1, 100, 0)) == True{} : Bool}
 
 law valid_recursive_division_s2:
-  {V.validate_ok(GEN.gen(2, 8, 8, 2, 100, 0)) == True{} : Bool}
+  {V.validate_ok(GEN.gen(2, 6, 6, 2, 100, 0)) == True{} : Bool}

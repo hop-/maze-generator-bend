@@ -9,7 +9,8 @@ The [Findings](#findings) section records what that showed.
 
 - Bend **2.0.40** (`curl -fsSL https://bend-lang.com/install.sh | sh`, installs to `~/.bend`)
 - clang 14 or later (native builds)
-- For `make verdict` only: Lean v4.34.0 (`elan toolchain install leanprover/lean4:v4.34.0`)
+- For `make verdict` only: Lean v4.34.0 through [elan](https://github.com/leanprover/elan)
+  (`elan toolchain install leanprover/lean4:v4.34.0`); the Makefile adds `~/.elan/bin` to `PATH`
 - For `make bench` only: Zig and a checkout of the Zig maze-generator (`ZIG_MG_DIR`, default
   `../maze-generator`)
 
@@ -22,8 +23,8 @@ Bend checks bend-lang.com for updates once a day; the Makefile and `bench.sh` se
 make build      # build/maze_generator_bend and build/run_tests
 make check      # type, termination and affinity checks
 make test       # 304-case test matrix + CLI checks (about 6 s)
-make proofs     # LAWS.bend proven by PROOF.bend (about 45 s)
-make verdict    # the same proofs rechecked by Bend's Lean-proven kernel (needs Lean)
+make proofs     # LAWS.bend proven by PROOF.bend (about 40 s)
+make verdict    # the same proofs rechecked by Bend's Lean-proven kernel (about 70 s, needs Lean)
 make bench      # Bend vs Zig timing table in bench/results.md
 ```
 
@@ -110,11 +111,14 @@ There are three layers, from cheapest to strongest:
    - the PRNG gives its known outputs;
    - on a model of the patch merge tree (`src/model.bend`), **cells = 1 + passages**, by
      induction with one Nat lemma;
-   - each algorithm produces a valid 8×8 maze for two seeds. The checker runs the generator and
+   - each algorithm produces a valid 6×6 maze for two seeds. The checker runs the generator and
      the validator itself.
 
+   `make verdict` rechecks all of them with Bend's kernel, which has a Lean proof of soundness:
+   ALL PROOFS CHECK.
+
 **What is proven:** the direction algebra, the PRNG values, the spanning-tree edge count of the
-merge model, and six concrete mazes. **What is only checked at runtime:** that the compiled
+merge model, and six concrete 6×6 mazes. **What is only checked at runtime:** that the compiled
 generators produce connected, perfect mazes at every size. A connectivity proof would be a project
 of its own in a prover without tactics.
 
@@ -152,7 +156,7 @@ What porting a familiar app to Bend 2.0.40 showed.
 - **In-place arrays in a pure language.** `a[i] <- v` rewrites in place. Sequential generation
   is fast: the growing tree covers 1M cells in about 35 ms.
 - **The prover as a test runner.** A law over a concrete computation is proved by `{==}`, so
-  "this 8×8 maze is valid" is checked by running the generator inside the checker. A false
+  "this 6×6 maze is valid" is checked by running the generator inside the checker. A false
   claim fails with expected/observed values.
 - **Small proofs are practical without tactics.** The merge-model induction and its Nat lemma
   checked on the first attempt, using `%e : P` rewrites.
@@ -184,10 +188,13 @@ What porting a familiar app to Bend 2.0.40 showed.
 - **Strings are linked lists of characters.** Writing the ASCII maze takes about 4.7 s of the 5.1 s
   wall time at 4096², while Zig's whole run is 1.2–2.0 s. The spike's simpler renderer was about
   100 ms faster at 1024²; the cause wasn't found (follow-up).
-- **Laws over concrete data are slow.** Each 8×8 maze law takes 4–7 s in the checker; at 32×32
-  it's about 90 s (spike). Concrete laws only suit tiny inputs.
-- **`--verdict` needs a Lean toolchain** (v4.34.0) to build Bend's proven kernel. It wasn't
-  available in this evaluation, so the proofs were checked by `bend` only.
+- **Laws over concrete data are slow and size-limited.**
+  - Each 8×8 maze law takes 4–7 s in `bend`'s checker, and a 32×32 one about 90 s (spike).
+  - The proven kernel behind `--verdict` has a fixed normalization budget
+    (`FUEL := 400000000` in `bendtt.lean`). An 8×8 maze law ran out of fuel ("a mismatch between
+    the TypeScript implementation and the formalized BendTT kernel", as Bend reports). 6×6 is
+    the largest size checked that passes (about 13 s each), so the concrete laws use 6×6.
+  - `--verdict` also needs a Lean v4.34.0 toolchain to build the kernel.
 - **A young toolchain:** terse errors, no debugger, no test framework, and the effect ABI changes
   with every release.
 

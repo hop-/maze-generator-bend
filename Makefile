@@ -35,7 +35,7 @@ proofs:
 
 # Recheck with Bend's Lean-proven kernel (needs Lean v4.34.0 via elan).
 verdict:
-	$(BEND) PROOF.bend --verdict
+	PATH="$(HOME)/.elan/bin:$$PATH" $(BEND) PROOF.bend --verdict
 
 # Bend vs Zig timing table in bench/results.md (ZIG_MG_DIR=../maze-generator).
 bench:
