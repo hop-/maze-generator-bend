@@ -185,3 +185,15 @@ def b2u(b: Bool, +v: U32) -> U32:
       v
     case False{}:
       0
+
+def sel(b: Bool, +x: U32, +y: U32) -> U32:
+  match b:
+    case True{}:
+      x
+    case False{}:
+      y
+
+# A generated maze: grid, layout, entrance and exit indices, and the number of
+# extra passages --braid added (0 for a perfect maze).
+type Maze is Type:
+  Maze{g: Array<U32>, l: Layout, start: U32, finish: U32, braid: U32}
